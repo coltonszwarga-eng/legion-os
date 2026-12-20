@@ -1,0 +1,9 @@
+* { font-family: Inter, sans-serif; font-size: 13px; border: none; border-radius: 0; min-height: 0; }
+window#waybar { background: #14171c; color: #d5d9e0; }
+#workspaces button { padding: 0 8px; color: #8a93a3; background: transparent; }
+#workspaces button.active { color: #8fb5a8; }
+#clock, #custom-mode, #pulseaudio, #network, #battery { padding: 0 8px; }
+#custom-mode.power-saver { color: #8fb5a8; }
+#custom-mode.performance { color: #d9a56c; }
+#battery.warning { color: #d9a56c; }
+#battery.critical { color: #d97c7c; }

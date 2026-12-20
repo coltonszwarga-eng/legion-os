@@ -1,0 +1,5 @@
+# Installed only when an NVIDIA GPU is detected (Legion hybrid laptops).
+nvidia-open-dkms
+nvidia-utils
+linux-headers
+nvidia-prime

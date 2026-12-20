@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# power-mode [cycle|auto|status|power-saver|balanced|performance]
+# Sets the system power profile and drops the screen to 60 Hz when saving power.
+set -euo pipefail
+order=(power-saver balanced performance)
+
+set_hz() { # $1 = 60 | high
+  command -v hyprctl >/dev/null || return 0
+  hyprctl monitors -j | jq -r '.[] | "\(.name) \(.width)x\(.height) \(.scale)"' |
+  while read -r name res scale; do
+    if [ "$1" = high ]; then hyprctl keyword monitor "$name,highrr,auto,$scale" >/dev/null
+    else hyprctl keyword monitor "$name,${res}@60,auto,$scale" >/dev/null; fi
+  done
+}
+
+on_ac() {
+  for t in /sys/class/power_supply/*/type; do
+    [ "$(cat "$t")" = Mains ] && [ "$(cat "$(dirname "$t")/online")" = 1 ] && return 0
+  done
+  return 1
+}
+
+apply() {
+  powerprofilesctl set "$1"
+  case "$1" in power-saver) set_hz 60 ;; *) set_hz high ;; esac
+  pkill -RTMIN+8 waybar 2>/dev/null || true
+  command -v notify-send >/dev/null && notify-send -t 1500 "Power mode" "$1" || true
+}
+
+case "${1:-status}" in
+  status)
+    p=$(powerprofilesctl get)
+    printf '{"text":"%s","class":"%s","tooltip":"Power profile: %s (click to cycle)"}\n' "${p/power-saver/eco}" "$p" "$p" ;;
+  cycle)
+    cur=$(powerprofilesctl get); next=${order[0]}
+    for i in "${!order[@]}"; do [ "${order[$i]}" = "$cur" ] && next=${order[$(( (i+1) % 3 ))]}; done
+    apply "$next" ;;
+  auto) if on_ac; then apply balanced; else apply power-saver; fi ;;
+  power-saver|balanced|performance) apply "$1" ;;
+  *) echo "usage: power-mode [cycle|auto|status|power-saver|balanced|performance]" >&2; exit 1 ;;
+esac

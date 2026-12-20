@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Prints the facts that decide how this setup is tuned. Run it and send the output back.
+echo "== Machine =="
+for f in sys_vendor product_name product_version; do
+  printf '%s: %s\n' "$f" "$(cat /sys/class/dmi/id/$f 2>/dev/null || echo unknown)"
+done
+echo; echo "== CPU =="; lscpu | grep -E 'Model name|^CPU\(s\)'
+echo; echo "== GPUs =="; lspci -nn | grep -Ei 'vga|3d|display'
+echo; echo "== Battery / AC =="
+for p in /sys/class/power_supply/*; do printf '%s: %s\n' "$(basename "$p")" "$(cat "$p/type" 2>/dev/null)"; done
+echo; echo "== Battery limit support =="
+ls /sys/bus/platform/drivers/ideapad_acpi/*/conservation_mode 2>/dev/null || echo "conservation_mode: not found"
+echo; echo "== Displays (needs a running Hyprland) =="
+command -v hyprctl >/dev/null && hyprctl monitors -j 2>/dev/null | jq -r '.[] | "\(.name) \(.width)x\(.height)@\(.refreshRate)"' || echo "not running"
+echo; echo "== Kernel =="; uname -r

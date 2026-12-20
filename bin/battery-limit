@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# battery-limit on|off|status  (Lenovo conservation mode, caps charge near 60-80% to protect the battery)
+f=$(ls /sys/bus/platform/drivers/ideapad_acpi/*/conservation_mode 2>/dev/null | head -1)
+[ -n "$f" ] || { echo "Conservation mode not available on this machine." >&2; exit 1; }
+case "${1:-status}" in
+  on)  echo 1 | sudo tee "$f" >/dev/null ;;
+  off) echo 0 | sudo tee "$f" >/dev/null ;;
+esac
+echo "conservation mode: $(cat "$f") (1 = limit on)"

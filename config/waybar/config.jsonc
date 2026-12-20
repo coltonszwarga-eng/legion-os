@@ -1,0 +1,21 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 30,
+  "spacing": 10,
+  "modules-left": ["hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["custom/mode", "pulseaudio", "network", "battery"],
+  "hyprland/workspaces": { "persistent-workspaces": { "*": 5 } },
+  "clock": { "format": "{:%a %d %b  %H:%M}", "interval": 60 },
+  "custom/mode": {
+    "exec": "power-mode status",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 8,
+    "on-click": "power-mode cycle"
+  },
+  "pulseaudio": { "format": "{volume}%", "format-muted": "muted", "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" },
+  "network": { "format-wifi": "{essid}", "format-ethernet": "wired", "format-disconnected": "offline" },
+  "battery": { "interval": 30, "format": "{capacity}%  {power:.1f} W", "format-charging": "{capacity}%  charging", "states": { "warning": 25, "critical": 12 } }
+}
