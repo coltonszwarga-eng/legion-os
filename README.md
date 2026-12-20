@@ -28,6 +28,9 @@ Install once after the main install:
 
 Then Super+Shift+C opens it in a terminal. Super+C opens claude.ai in its own browser window.
 
+## Voice
+Super+M listens for up to 6 seconds (press again to stop), turns your speech into text on the laptop, and opens what you asked for: "open terminal", "open files", "lock the screen". Anything it cannot match opens Claude with your words. Install once with `install-voice`. Nothing listens in the background.
+
 ## Home screen principles
 Simple on purpose: a clock, one search box, and a short list of hotkeys with Claude on top. No widgets, no animation.
 

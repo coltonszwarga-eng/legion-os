@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# voice-cmd: push-to-talk. Press once to listen (up to 6 s), press again to stop early.
+# Transcribes offline with whisper.cpp, then opens the matching thing.
+# If nothing matches, it opens Claude with what you said. Untested.
+set -uo pipefail
+DIR="${VOICE_DIR:-$HOME/.local/share/whisper.cpp}"
+BIN="$DIR/build/bin/whisper-cli"
+MODEL="$DIR/models/ggml-tiny.en.bin"
+note() { notify-send -t "${2:-2000}" -h string:x-canonical-private-synchronous:voice "Voice" "$1"; }
+
+# A second press stops the recording early.
+if pgrep -f "pw-record --rate 16000" >/dev/null; then pkill -INT -f "pw-record --rate 16000"; exit 0; fi
+
+[ -x "$BIN" ] && [ -f "$MODEL" ] || { note "Voice is not installed. Run: install-voice" 5000; exit 1; }
+WAV=$(mktemp --suffix=.wav); trap 'rm -f "$WAV"' EXIT
+
+note "Listening..." 6500
+timeout -s INT 6 pw-record --rate 16000 --channels 1 --format s16 "$WAV"
+text=$("$BIN" -m "$MODEL" -f "$WAV" -nt -np -t 4 2>/dev/null | tr -d '\n' | sed 's/^ *//;s/ *$//')
+t=$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]' | tr -d '[:punct:]')
+
+case "$t" in
+  ""|*blank*audio*) note "Did not hear anything"; exit 0 ;;
+  *claude\ code*) exec foot -e claude ;;
+  *claude*) exec firefox --new-window https://claude.ai/new ;;
+  *terminal*|*command\ line*) exec foot ;;
+  *browser*|*firefox*) exec firefox ;;
+  *files*|*folder*) exec thunar ;;
+  *lock*) exec loginctl lock-session ;;
+  *power\ mode*|*eco\ mode*) exec power-mode cycle ;;
+esac
+
+# "open <app name>": look for a matching desktop entry.
+case "$t" in open\ *|launch\ *|start\ *)
+  word=${t#* }
+  entry=$(grep -rli "^Name=.*$word" /usr/share/applications "$HOME/.local/share/applications" 2>/dev/null | head -1)
+  if [ -n "$entry" ]; then exec gtk-launch "$(basename "$entry" .desktop)"; fi ;;
+esac
+
+# Nothing matched: ask Claude (opens a visible browser window with your words).
+q=$(printf '%s' "$text" | jq -sRr @uri)
+note "No command matched. Asking Claude: $text" 3000
+exec firefox --new-window "https://claude.ai/new?q=$q"

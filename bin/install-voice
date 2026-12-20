@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Builds whisper.cpp (offline speech-to-text) and downloads the small English model (about 75 MB).
+set -euo pipefail
+DIR="${VOICE_DIR:-$HOME/.local/share/whisper.cpp}"
+sudo pacman -S --needed --noconfirm base-devel cmake git
+[ -d "$DIR" ] || git clone --depth 1 https://github.com/ggml-org/whisper.cpp "$DIR"
+cd "$DIR"
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j"$(nproc)" --target whisper-cli
+sh ./models/download-ggml-model.sh tiny.en
+echo "Done. Press Super+M and say something like: open terminal"

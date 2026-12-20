@@ -9,6 +9,7 @@ Status: written without access to a Legion, so nothing here is measured. Treat e
 - Dim at 2 min, lock at 5 min, screen off at 5.5 min, suspend at 15 min.
 - Waybar polls: clock 60 s, battery 30 s. Everything else is event-driven.
 - No Electron apps in the package list.
+- Voice is push-to-talk (Super+M). The microphone and speech model run only for a few seconds per use; nothing listens at idle. Measure the CPU spike with `powertop` before relying on it on battery.
 
 ## Your machine
 Legion 5 15ACH6 (82JW): Ryzen 7 5800H, Radeon Vega graphics (runs the desktop), RTX 3050 Ti (sleeps until used). Run a game or app on the NVIDIA GPU with `prime-run <command>`.
