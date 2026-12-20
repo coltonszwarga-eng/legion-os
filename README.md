@@ -19,7 +19,17 @@ On a fresh minimal Arch install (`archinstall`, "minimal" profile, NetworkManage
 - `docs/EFFICIENCY.md`: design choices and how to measure
 
 ## Keys
-Super+Return terminal, Super+Space launcher, Super+P cycle power mode, Super+L lock, Super+1..5 workspaces.
+Super+C Claude (browser window), Super+Shift+C Claude Code (terminal), Super+Return terminal, Super+B browser, Super+E files, Super+Space launcher, Super+P cycle power mode, Super+L lock, Super+1..5 workspaces.
+
+## Claude Code
+Install once after the main install:
+
+    npm config set prefix ~/.local && npm install -g @anthropic-ai/claude-code
+
+Then Super+Shift+C opens it in a terminal. Super+C opens claude.ai in its own browser window.
+
+## Home screen principles
+Simple on purpose: a clock, one search box, and a short list of hotkeys with Claude on top. No widgets, no animation.
 
 ## Next
 Replace fuzzel with the home-screen launcher from the mockup (Quickshell or eww).
