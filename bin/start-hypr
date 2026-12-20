@@ -7,4 +7,9 @@ for c in /sys/class/drm/card[0-9]; do
     break
   fi
 done
+# Virtual machines have no real GPU: use safer rendering options (best effort, untested).
+if command -v systemd-detect-virt >/dev/null && systemd-detect-virt -q; then
+  export WLR_NO_HARDWARE_CURSORS=1
+  export WLR_RENDERER_ALLOW_SOFTWARE=1
+fi
 exec Hyprland
