@@ -24,6 +24,8 @@ fi
 echo "== Power rules =="
 run sudo install -Dm644 system/99-power-profile.rules /etc/udev/rules.d/99-power-profile.rules
 
+run sudo udevadm control --reload
+
 echo "== Services =="
 run sudo systemctl enable --now NetworkManager power-profiles-daemon fstrim.timer
 if grep -q AuthenticAMD /proc/cpuinfo 2>/dev/null; then

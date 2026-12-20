@@ -7,7 +7,7 @@ A small, efficient Arch Linux + Hyprland setup for a Lenovo Legion laptop. Calm 
 ## Install
 On a fresh minimal Arch install (`archinstall`, "minimal" profile, NetworkManager):
 
-    git clone <this repo> legion-os && cd legion-os
+    git clone https://github.com/coltonszwarga-eng/legion-os && cd legion-os
     ./install.sh --dry-run    # read what it will do
     ./install.sh
 

@@ -1,43 +1,86 @@
 #!/usr/bin/env bash
 # voice-cmd: push-to-talk. Press once to listen (up to 6 s), press again to stop early.
 # Transcribes offline with whisper.cpp, then opens the matching thing.
-# If nothing matches, it opens Claude with what you said. Untested.
+# Testing without a microphone:  VOICE_DRY=1 VOICE_TEXT="open terminal" voice-cmd
 set -uo pipefail
 DIR="${VOICE_DIR:-$HOME/.local/share/whisper.cpp}"
 BIN="$DIR/build/bin/whisper-cli"
 MODEL="$DIR/models/ggml-tiny.en.bin"
-note() { notify-send -t "${2:-2000}" -h string:x-canonical-private-synchronous:voice "Voice" "$1"; }
+ALIASES="$HOME/.config/voice-aliases"   # optional lines like:  vs code=code
+IFS=: read -ra APPDIRS <<< "${VOICE_APPDIRS:-/usr/share/applications:$HOME/.local/share/applications:/var/lib/flatpak/exports/share/applications:$HOME/.local/share/flatpak/exports/share/applications}"
 
-# A second press stops the recording early.
-if pgrep -f "pw-record --rate 16000" >/dev/null; then pkill -INT -f "pw-record --rate 16000"; exit 0; fi
+note() { if [ -n "${VOICE_DRY:-}" ]; then echo "NOTE: $1"; else notify-send -t "${2:-2500}" -h string:x-canonical-private-synchronous:voice "Voice" "$1"; fi; }
+go()   { if [ -n "${VOICE_DRY:-}" ]; then echo "RUN: $*"; exit 0; fi; exec "$@"; }
+has()  { printf '%s' "$t" | grep -qwE "$1"; }
 
-[ -x "$BIN" ] && [ -f "$MODEL" ] || { note "Voice is not installed. Run: install-voice" 5000; exit 1; }
-WAV=$(mktemp --suffix=.wav); trap 'rm -f "$WAV"' EXIT
+if [ -n "${VOICE_TEXT:-}" ]; then
+  text="$VOICE_TEXT"
+else
+  # A second press stops the recording early.
+  if pgrep -f "pw-record --rate 16000" >/dev/null; then pkill -INT -f "pw-record --rate 16000"; exit 0; fi
+  [ -x "$BIN" ] && [ -f "$MODEL" ] || { note "Voice is not installed. Run: install-voice" 5000; exit 1; }
+  WAV=$(mktemp --suffix=.wav); trap 'rm -f "$WAV"' EXIT
+  note "Listening..." 6500
+  timeout -s INT 6 pw-record --rate 16000 --channels 1 --format s16 "$WAV"
+  text=$("$BIN" -m "$MODEL" -f "$WAV" -nt -np -t 4 2>/dev/null | tr -d '\n' | sed 's/^ *//;s/ *$//')
+fi
+t=$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]' | tr '[:punct:]' ' ' | sed 's/  */ /g;s/^ //;s/ $//')
+nwords=$(printf '%s' "$t" | wc -w)
 
-note "Listening..." 6500
-timeout -s INT 6 pw-record --rate 16000 --channels 1 --format s16 "$WAV"
-text=$("$BIN" -m "$MODEL" -f "$WAV" -nt -np -t 4 2>/dev/null | tr -d '\n' | sed 's/^ *//;s/ *$//')
-t=$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]' | tr -d '[:punct:]')
+find_apps() { # prints "Name<TAB>path" for desktop entries whose name contains $1
+  local want d f n
+  want=$(printf '%s' "$1" | tr -cd '[:alnum:]'); [ -n "$want" ] || return
+  for d in "${APPDIRS[@]}"; do
+    for f in "$d"/*.desktop; do
+      [ -f "$f" ] || continue
+      grep -qi '^NoDisplay=true' "$f" && continue
+      n=$(grep -m1 '^Name=' "$f" | cut -d= -f2-)
+      case "$(printf '%s' "$n" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]')" in
+        *"$want"*) printf '%s\t%s\n' "$n" "$f" ;;
+      esac
+    done
+  done
+}
 
-case "$t" in
-  ""|*blank*audio*) note "Did not hear anything"; exit 0 ;;
-  *claude\ code*) exec foot -e claude ;;
-  *claude*) exec firefox --new-window https://claude.ai/new ;;
-  *terminal*|*command\ line*) exec foot ;;
-  *browser*|*firefox*) exec firefox ;;
-  *files*|*folder*) exec thunar ;;
-  *lock*) exec loginctl lock-session ;;
-  *power\ mode*|*eco\ mode*) exec power-mode cycle ;;
-esac
+if [ -z "$t" ] || has 'blank audio|silence'; then note "Did not hear anything"; exit 0
+elif has 'claude' && has 'code'; then go foot -e claude
+elif has 'claude'; then go firefox --new-window https://claude.ai/new
+elif has 'new tab'; then go firefox --new-tab about:newtab
+elif has 'terminal|command line'; then go foot
+elif has 'browser|firefox'; then go firefox
+elif has 'files?|folders?'; then go thunar
+elif has 'lock'; then go loginctl lock-session
+elif has 'power mode|eco mode'; then go power-mode cycle
+elif has 'next (song|track)'; then go playerctl next
+elif has 'previous (song|track)'; then go playerctl previous
+elif has '(pause|play|resume) (the )?(music|song|track)'; then go playerctl play-pause
+fi
 
-# "open <app name>": look for a matching desktop entry.
-case "$t" in open\ *|launch\ *|start\ *)
-  word=${t#* }
-  entry=$(grep -rli "^Name=.*$word" /usr/share/applications "$HOME/.local/share/applications" 2>/dev/null | head -1)
-  if [ -n "$entry" ]; then exec gtk-launch "$(basename "$entry" .desktop)"; fi ;;
-esac
+# "open <app name>"
+if [[ "$t" =~ ^(open|launch|start)\ (the\ )?(.+)$ ]]; then
+  name="${BASH_REMATCH[3]}"
+  if [ -f "$ALIASES" ]; then
+    id=$(grep -i "^$name=" "$ALIASES" | head -1 | cut -d= -f2-)
+    [ -n "$id" ] && go gtk-launch "$id"
+  fi
+  matches=$(find_apps "$name" | sort -u)
+  count=$(printf '%s' "$matches" | grep -c . || true)
+  if [ "$count" = 1 ]; then
+    go gtk-launch "$(basename "$(printf '%s' "$matches" | cut -f2)" .desktop)"
+  elif [ "$count" -gt 1 ]; then
+    if [ -n "${VOICE_DRY:-}" ]; then echo "MENU: $(printf '%s' "$matches" | cut -f1 | paste -sd,)"; exit 0; fi
+    pick=$(printf '%s\n' "$matches" | cut -f1 | fuzzel --dmenu -p 'Open: ')
+    [ -n "$pick" ] || exit 0
+    path=$(printf '%s\n' "$matches" | awk -F'\t' -v p="$pick" '$1==p{print $2; exit}')
+    go gtk-launch "$(basename "$path" .desktop)"
+  fi
+  note "No app called \"$name\" found." 3000; exit 0
+fi
+
+# Too short to be a real question: probably misheard.
+if [ "$nwords" -lt 3 ]; then note "Did not understand: $text" 3000; exit 0; fi
 
 # Nothing matched: ask Claude (opens a visible browser window with your words).
 q=$(printf '%s' "$text" | jq -sRr @uri)
 note "No command matched. Asking Claude: $text" 3000
-exec firefox --new-window "https://claude.ai/new?q=$q"
+go firefox --new-window "https://claude.ai/new?q=$q"

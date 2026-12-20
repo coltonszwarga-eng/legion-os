@@ -16,6 +16,6 @@
     "on-click": "power-mode cycle"
   },
   "pulseaudio": { "format": "{volume}%", "format-muted": "muted", "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" },
-  "network": { "format-wifi": "{essid}", "format-ethernet": "wired", "format-disconnected": "offline" },
+  "network": { "format-wifi": "{essid}", "format-ethernet": "wired", "format-disconnected": "offline", "on-click": "foot -e nmtui" },
   "battery": { "interval": 30, "format": "{capacity}%  {power:.1f} W", "format-charging": "{capacity}%  charging", "states": { "warning": 25, "critical": 12 } }
 }

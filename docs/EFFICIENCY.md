@@ -14,7 +14,7 @@ Status: written without access to a Legion, so nothing here is measured. Treat e
 ## Your machine
 Legion 5 15ACH6 (82JW): Ryzen 7 5800H, Radeon Vega graphics (runs the desktop), RTX 3050 Ti (sleeps until used). Run a game or app on the NVIDIA GPU with `prime-run <command>`.
 
-- **AMD power:** add `amd_pstate=active` to the kernel command line (needs kernel 6.3+ and a BIOS that exposes CPPC). Then `powerprofilesctl` also changes CPU energy preference. Check with `cat /sys/devices/system/cpu/amd_pstate/status`.
+- **AMD power:** add `amd_pstate=active` to the kernel command line (with systemd-boot, edit the `options` line in `/boot/loader/entries/*.conf` and reboot; with GRUB, `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub` then `sudo grub-mkconfig -o /boot/grub/grub.cfg`) (needs kernel 6.3+ and a BIOS that exposes CPPC). Then `powerprofilesctl` also changes CPU energy preference. Check with `cat /sys/devices/system/cpu/amd_pstate/status`.
 - **MUX:** I believe this generation has none, so hybrid is always on. Unconfirmed, so check the BIOS.
 
 ## Legion gotchas

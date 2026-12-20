@@ -2,14 +2,15 @@
 # Starts Hyprland on the integrated GPU so the NVIDIA GPU can stay powered off.
 for c in /sys/class/drm/card[0-9]; do
   v=$(cat "$c/device/vendor" 2>/dev/null)
-  if [ "$v" != 0x10de ] && [ -n "$v" ]; then
-    export AQ_DRM_DEVICES="/dev/${c#/sys/class/}"
+  if [ -n "$v" ] && [ "$v" != 0x10de ]; then
+    export AQ_DRM_DEVICES="/dev/dri/$(basename "$c")"
     break
   fi
 done
-# Virtual machines have no real GPU: use safer rendering options (best effort, untested).
+# Virtual machines: safer cursor handling (best effort, untested).
+# If the screen stays black in a VM, try:  HYPR_SOFTWARE=1 start-hypr
 if command -v systemd-detect-virt >/dev/null && systemd-detect-virt -q; then
   export WLR_NO_HARDWARE_CURSORS=1
-  export WLR_RENDERER_ALLOW_SOFTWARE=1
+  [ -n "${HYPR_SOFTWARE:-}" ] && export LIBGL_ALWAYS_SOFTWARE=1
 fi
 exec Hyprland

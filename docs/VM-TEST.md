@@ -14,3 +14,8 @@ A VM checks that the install works. It cannot show battery use or GPU sleep.
    - The bar shows workspaces, clock, power mode.
    - Super+P cycles the mode without errors.
    - `hw-report` runs.
+
+## If Hyprland shows a black screen in the VM
+1. Switch to another console (Ctrl+Alt+F2), log in, and run `HYPR_SOFTWARE=1 start-hypr`.
+2. If it still fails, run `Hyprland 2>&1 | tail -30` and send me the output.
+3. A VM with no working 3D may never run Hyprland. That is expected and not a problem with the setup.
