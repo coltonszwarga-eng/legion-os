@@ -43,8 +43,10 @@ link() { # $1 source, $2 target
   if [ -e "$2" ] && [ ! -L "$2" ]; then run mv "$2" "$2.bak"; fi
   run ln -sfn "$PWD/$1" "$2"
 }
-for d in hypr waybar fuzzel mako foot; do link "config/$d" "$HOME/.config/$d"; done
+for d in hypr waybar fuzzel mako foot quickshell; do link "config/$d" "$HOME/.config/$d"; done
 for b in bin/*; do link "$b" "$HOME/.local/bin/$(basename "$b")"; done
+
+run xdg-settings set default-web-browser firefox.desktop || true
 
 echo "== Start Hyprland from tty1 (no display manager) =="
 LINE='[ -z "${WAYLAND_DISPLAY:-}" ] && [ "${XDG_VTNR:-}" = 1 ] && exec start-hypr'

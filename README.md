@@ -1,38 +1,43 @@
 # legion-os
 
-A small, efficient Arch Linux + Hyprland setup for a Lenovo Legion laptop. Calm slate and sage look. It is a config layer on Arch, not a new distro.
+A small, efficient Arch Linux + Hyprland setup for a Lenovo Legion 5 (82JW: Ryzen 7 5800H, Radeon graphics, RTX 3050 Ti). Calm slate-and-sage look, keyboard-first, Claude one keypress away. It is a config layer on Arch, not a new distro.
 
-**Status: untested.** Written in a cloud session with no Legion or Hyprland to run it on.
+**Status: untested.** Written in a cloud session with no Legion or Hyprland to run it on. Expect small fixes on first run, and see `docs/RISKS.md`.
 
-## Install
-On a fresh minimal Arch install (`archinstall`, "minimal" profile, NetworkManager):
+## Where to start
+| You want to | Read |
+|---|---|
+| Rehearse in a VM | `docs/VM-TEST.md` |
+| Install for real next to Windows | `docs/INSTALL-DAY.md` (run `tools/windows-precheck.ps1` first) |
+| Set up Claude Code | `docs/CLAUDE-CODE.md` |
+| Understand the efficiency choices and measure them | `docs/EFFICIENCY.md` |
+
+## Install (on a fresh minimal Arch)
 
     git clone https://github.com/coltonszwarga-eng/legion-os && cd legion-os
     ./install.sh --dry-run    # read what it will do
     ./install.sh
 
+## Keys
+| Key | Does |
+|---|---|
+| Super + C | Claude (claude.ai in its own window) |
+| Super + Shift + C | Claude Code in a terminal |
+| Super + M | Voice command: say "open terminal", "new tab", "lock the screen" |
+| Super + Space | App launcher (fuzzel) |
+| Super + H | Home screen (optional, `install-home`) |
+| Super + Return / B / E | Terminal / browser / files |
+| Super + P | Cycle power mode (eco, balanced, performance) |
+| Super + L | Lock |
+| Super + 1..5 | Workspaces |
+
 ## Layout
 - `packages/`: what gets installed
-- `config/`: Hyprland, Waybar, fuzzel (launcher), mako, foot
-- `bin/`: `power-mode`, `battery-limit`, `start-hypr`, `hw-report`
+- `config/`: Hyprland, Waybar, fuzzel, mako, foot, Quickshell home screen
+- `bin/`: `power-mode`, `battery-limit`, `start-hypr`, `hw-report`, `voice-cmd`, `install-voice`, `install-home`
 - `system/`: udev and modprobe files for power
-- `docs/EFFICIENCY.md`: design choices and how to measure
+- `tools/`: Windows-side checks
+- `docs/`: guides
 
-## Keys
-Super+C Claude (browser window), Super+Shift+C Claude Code (terminal), Super+Return terminal, Super+B browser, Super+E files, Super+Space launcher, Super+P cycle power mode, Super+L lock, Super+1..5 workspaces.
-
-## Claude Code
-Install once after the main install:
-
-    npm config set prefix ~/.local && npm install -g @anthropic-ai/claude-code
-
-Then Super+Shift+C opens it in a terminal. Super+C opens claude.ai in its own browser window.
-
-## Voice
-Super+M listens for up to 6 seconds (press again to stop), turns your speech into text on the laptop, and opens what you asked for: "open terminal", "open files", "lock the screen". Anything it cannot match opens Claude with your words. Install once with `install-voice`. Nothing listens in the background.
-
-## Home screen principles
-Simple on purpose: a clock, one search box, and a short list of hotkeys with Claude on top. No widgets, no animation.
-
-## Next
-Replace fuzzel with the home-screen launcher from the mockup (Quickshell or eww).
+## Design rules
+Simple on purpose: a clock, one search box, a short hotkey list with Claude on top. No widgets and no animation. Voice is push-to-talk only. Nothing runs in the background that does not have to.

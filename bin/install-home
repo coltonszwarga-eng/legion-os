@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Installs Quickshell for the custom home screen (Super+H). Optional.
+set -euo pipefail
+if ! sudo pacman -S --needed --noconfirm quickshell qt6-declarative; then
+  echo "quickshell is not in the official repos here. Install it from the AUR (for example: yay -S quickshell), then run this again." >&2
+  exit 1
+fi
+echo "Done. Press Super+H for the home screen."

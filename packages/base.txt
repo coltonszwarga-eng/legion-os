@@ -34,3 +34,4 @@ gtk3
 curl
 git
 playerctl
+xdg-utils
