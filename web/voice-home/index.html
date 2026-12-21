@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice home screen</title>
+<meta name="claude:search" content="A minimal home screen with a clock, a voice box and a short list of shortcuts, Claude first. Say or type what to open, or ask Claude a question and read the answer in the page. Calm dark sage look, works on a phone or a computer, and installs as a Windows app that can open programs. Similar to a launcher or start screen.">
+<style>
+/* Plan: one centered column. Clock, voice box, typed box, result card, short shortcut list, footer.
+   Flat colors, no animation, system fonts. Dark on purpose (single theme). */
+:root{
+  --bg:#14171c; --surface:#1b1f26; --line:#2a2f38; --text:#d5d9e0; --muted:#9aa1b2;
+  --accent:#8fb5a8; --accent-soft:#a9c9bd; --accent-bg:#1f2a27; --warn:#d9a56c;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:ui-monospace,Consolas,"SF Mono",monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.4}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{min-height:100%;padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:22px}
+.col{width:100%;max-width:640px;display:flex;flex-direction:column;gap:14px}
+.clock{text-align:center;padding-top:12px}
+.clock .t{font-size:clamp(52px,14vw,76px);font-weight:300;line-height:1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.clock .d{color:var(--muted);margin-top:8px;font-size:15px}
+.voice{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:14px;align-items:center}
+.mic{width:64px;height:64px;flex:0 0 64px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--accent-soft);display:flex;align-items:center;justify-content:center}
+.mic[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#14171c}
+.mic:disabled{opacity:.45;cursor:not-allowed}
+.voice .txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.voice .state{font-weight:600}
+.voice .heard{color:var(--muted);font-size:15px;overflow-wrap:anywhere;min-height:1.4em}
+.field{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:2px 6px 2px 16px}
+.field input{flex:1;min-width:0;height:50px;background:transparent;border:0;font-size:17px}
+.field input::placeholder{color:var(--muted)}
+.field:focus-within{border-color:var(--accent)}
+.field input:focus-visible{outline:none}
+.go{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--accent-soft)}
+.card{background:var(--accent-bg);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card[hidden]{display:none}
+.card h2{margin:0;font-size:16px}
+.card .body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:#14171c;font-weight:600;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--accent-soft)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;width:100%;min-height:60px;padding:10px 18px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.row.featured{background:var(--accent-bg);border-color:var(--accent)}
+.row:hover{border-color:var(--accent)}
+.row .n{font-size:16px;font-weight:600}
+.row .s{font-size:13px;color:var(--muted)}
+.row.featured .s,.row.featured .k{color:var(--accent-soft)}
+.row .k{font-family:var(--mono);font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 8px;min-width:26px;text-align:center}
+.foot{display:flex;flex-direction:column;gap:12px;color:var(--muted);font-size:14px}
+.foot .line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sw{display:inline-flex;align-items:center;gap:10px;background:transparent;border:0;padding:6px 0;min-height:44px;color:var(--text)}
+.sw .track{width:42px;height:24px;border-radius:12px;border:1px solid var(--line);background:var(--surface);position:relative}
+.sw .track::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted)}
+.sw[aria-checked="true"] .track{background:var(--accent-bg);border-color:var(--accent)}
+.sw[aria-checked="true"] .track::after{left:20px;background:var(--accent)}
+.note{font-size:13px;color:var(--muted)}
+.banner{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.banner[hidden]{display:none}
+.kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col">
+    <div class="clock"><div class="t" id="clock">--:--</div><div class="d" id="date"></div></div>
+
+    <section class="voice" aria-label="Voice">
+      <button class="mic" id="mic" type="button" aria-pressed="false" aria-label="Start listening" disabled>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4"/></svg>
+      </button>
+      <div class="txt" role="status" aria-live="polite">
+        <div class="state" id="vstate">Checking voice...</div>
+        <div class="heard" id="heard"></div>
+      </div>
+    </section>
+
+    <form class="field" id="form" autocomplete="off">
+      <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Type or dictate a command or question</label>
+      <input id="q" type="text" placeholder="Say or type: open Claude, or ask anything" enterkeyhint="go">
+      <button class="go" type="submit">Go</button>
+    </form>
+
+    <div class="card" id="result" hidden role="status" aria-live="polite"></div>
+
+    <div class="banner" id="perm" hidden>
+      <span>Allow this app to open programs on your computer.</span>
+      <button class="btn" id="permBtn" type="button">Allow</button>
+    </div>
+
+    <nav class="rows" id="rows" aria-label="Shortcuts"></nav>
+
+    <div class="foot">
+      <div class="line">
+        <button class="sw" id="keep" type="button" role="switch" aria-checked="false" hidden><span class="track"></span><span>Keep listening</span></button>
+        <button class="btn ghost" id="install" type="button" hidden>Install as app</button>
+      </div>
+      <div class="note" id="hint"></div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","shortcuts"]}</script>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* ---------- What it can open ---------- */
+const ACTIONS = [
+  { id: 'claude', name: 'Claude', desc: 'Chat with Claude', featured: true, showWeb: true, showDesk: true, url: 'https://claude.ai/new', words: ['claude'] },
+  { id: 'claudecode', name: 'Claude Code', desc: 'Work on code with Claude', featured: true, showWeb: true, showDesk: true, url: 'https://claude.ai/code', words: ['claude code', 'code with claude'] },
+  { id: 'mail', name: 'Mail', desc: 'Gmail inbox', showWeb: true, url: 'https://mail.google.com', words: ['mail', 'email', 'gmail', 'inbox'] },
+  { id: 'calendar', name: 'Calendar', desc: 'Your schedule', showWeb: true, url: 'https://calendar.google.com', words: ['calendar', 'schedule', 'agenda'] },
+  { id: 'maps', name: 'Maps', desc: 'Directions and places', showWeb: true, url: 'https://maps.google.com', words: ['maps', 'map', 'directions'] },
+  { id: 'youtube', name: 'YouTube', desc: 'Videos', showWeb: true, url: 'https://www.youtube.com', words: ['youtube', 'videos'] },
+  { id: 'drive', name: 'Drive', desc: 'Your files in the cloud', showWeb: true, url: 'https://drive.google.com', words: ['drive', 'google drive'] },
+  { id: 'github', name: 'GitHub', desc: 'Your code', showWeb: true, url: 'https://github.com', words: ['github'] },
+  { id: 'terminal', name: 'Terminal', desc: 'Command line', showDesk: true, win: { cmd: 'wt.exe', args: [] }, words: ['terminal', 'command line', 'powershell', 'command prompt'] },
+  { id: 'browser', name: 'Browser', desc: 'Web, new tab', showDesk: true, url: 'https://www.google.com', words: ['browser', 'chrome', 'the web', 'new tab', 'web'] },
+  { id: 'files', name: 'Files', desc: 'Browse folders', showDesk: true, win: { cmd: 'explorer.exe', args: [] }, words: ['files', 'file explorer', 'explorer', 'folders'] },
+  { id: 'lock', name: 'Lock screen', desc: 'Lock this computer', showDesk: true, win: { cmd: 'rundll32.exe', args: ['user32.dll,LockWorkStation'] }, words: ['lock', 'lock screen', 'lock the screen', 'lock computer'] },
+  { id: 'settings', name: 'Settings', desc: 'Windows settings', showDesk: true, url: 'ms-settings:', words: ['settings'] }
+];
+const ids = ACTIONS.map(a => a.id);
+
+/* ---------- State ---------- */
+const S = { dict: null, sample: null, desk: null, inApp: false, fullAccess: false, listening: false, keep: false, apps: null, appsLoading: null, restarts: 0, abort: null };
+const heard = $('heard'), vstate = $('vstate'), mic = $('mic');
+
+/* ---------- Clock: one timer, on the minute, skipped while hidden ---------- */
+function tick() {
+  const n = new Date();
+  $('clock').textContent = n.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  $('date').textContent = n.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+}
+function schedule() {
+  const n = new Date();
+  setTimeout(() => { if (!document.hidden) tick(); schedule(); }, 60000 - (n.getSeconds() * 1000 + n.getMilliseconds()) + 50);
+}
+tick(); schedule();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+
+/* ---------- Rows ---------- */
+function renderRows() {
+  const box = $('rows'); box.textContent = '';
+  const list = ACTIONS.filter(a => S.inApp ? a.showDesk : a.showWeb);
+  list.forEach((a, i) => {
+    const key = String(i + 1);
+    const inner = [];
+    const left = make('span'); left.append(make('div', 'n', a.name), make('div', 's', a.desc));
+    const right = make('span', 'k', key);
+    let node;
+    if (!S.inApp && a.url) { node = make('a', 'row' + (a.featured ? ' featured' : '')); node.href = a.url; node.target = '_blank'; node.rel = 'noopener noreferrer'; }
+    else { node = make('button', 'row' + (a.featured ? ' featured' : '')); node.type = 'button'; node.addEventListener('click', () => runAction(a)); }
+    node.dataset.key = key; node.dataset.id = a.id;
+    node.append(left, right);
+    box.append(node);
+  });
+}
+
+/* ---------- Result card ---------- */
+function card(title, body, buttons) {
+  const c = $('result'); c.textContent = ''; c.hidden = false;
+  c.append(make('h2', '', title));
+  if (body || title === 'Claude') { const b = make('div', 'body', body || ''); b.id = 'resBody'; c.append(b); }
+  if (buttons && buttons.length) {
+    const acts = make('div', 'acts');
+    buttons.forEach(x => {
+      let n;
+      if (x.href) { n = make('a', 'btn' + (x.ghost ? ' ghost' : ''), x.label); n.href = x.href; n.target = '_blank'; n.rel = 'noopener noreferrer'; }
+      else { n = make('button', 'btn' + (x.ghost ? ' ghost' : ''), x.label); n.type = 'button'; n.addEventListener('click', x.onClick); }
+      acts.append(n);
+    });
+    c.append(acts);
+  }
+}
+const claudeLink = (q) => 'https://claude.ai/new?q=' + encodeURIComponent(q);
+
+/* ---------- Windows: installed apps, launching ---------- */
+function spawnQuiet(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = S.desk.childProcess.spawn(cmd, args || []);
+    p.on('error', reject);
+    setTimeout(resolve, 300);
+  });
+}
+async function loadApps() {
+  if (S.apps) return S.apps;
+  if (!S.appsLoading) S.appsLoading = (async () => {
+    try {
+      const r = await S.desk.childProcess.exec('powershell -NoProfile -Command "Get-StartApps | ConvertTo-Json -Compress"', { timeout: 20000 });
+      let j = JSON.parse(r.stdout || '[]'); if (!Array.isArray(j)) j = [j];
+      S.apps = j.filter(x => x && x.Name && x.AppID).map(x => ({ name: x.Name, id: x.AppID, key: x.Name.toLowerCase().replace(/[^a-z0-9]/g, '') }));
+    } catch (e) { S.apps = []; }
+    return S.apps;
+  })();
+  return S.appsLoading;
+}
+function matchApps(list, spoken) {
+  const want = spoken.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!want) return [];
+  return list.map(a => ({ a, score: a.key === want ? 0 : a.key.startsWith(want) ? 1 : a.key.includes(want) ? 2 : 9 }))
+    .filter(x => x.score < 9).sort((x, y) => x.score - y.score || x.a.key.length - y.a.key.length).slice(0, 5).map(x => x.a);
+}
+async function launchApp(app) {
+  try { await spawnQuiet('explorer.exe', ['shell:AppsFolder\\' + app.id]); card('Opened ' + app.name, '', []); }
+  catch (e) { card('Could not open ' + app.name, String(e.message || e), []); }
+}
+
+/* ---------- Doing things ---------- */
+async function runAction(a) {
+  if (!S.inApp) {
+    if (a.url) { card(a.name, 'Tap to open.', [{ label: 'Open ' + a.name, href: a.url }]); return; }
+    card(a.name, 'This one opens programs on a computer, so it needs the Windows app. Install this page as an app from the Claude desktop app.', []);
+    return;
+  }
+  if (!S.fullAccess) { card(a.name, 'Allow this app to open programs first (button above).', []); $('perm').hidden = false; return; }
+  try {
+    if (a.win) await spawnQuiet(a.win.cmd, a.win.args); else await spawnQuiet('explorer.exe', [a.url]);
+    card('Opened ' + a.name, '', []);
+  } catch (e) { card('Could not open ' + a.name, String(e.message || e), []); }
+}
+async function search(q) {
+  const href = 'https://www.google.com/search?q=' + encodeURIComponent(q);
+  if (S.inApp && S.fullAccess) { try { await spawnQuiet('explorer.exe', [href]); card('Searching the web', q, []); return; } catch (e) {} }
+  card('Search the web', q, [{ label: 'Search for "' + q.slice(0, 40) + '"', href }]);
+}
+async function ask(q) {
+  const fallback = [{ label: 'Continue in Claude', href: claudeLink(q), ghost: true }];
+  if (!S.sample) { card('Ask Claude', q, [{ label: 'Ask in Claude', href: claudeLink(q) }]); return; }
+  card('Claude', 'Thinking...', []);
+  if (S.abort) S.abort.abort();
+  const ctl = new AbortController(); S.abort = ctl;
+  const prompt = 'You are Claude, answering on a minimal home screen. Be direct and brief (under 120 words) unless the person asks for more. Plain text only.\n\nQuestion: ' + q;
+  try {
+    const r = await S.sample(prompt, { signal: ctl.signal, onText: ({ text }) => { const b = $('resBody'); if (b) b.textContent = text; } });
+    card('Claude', r.text, fallback);
+  } catch (e) {
+    const code = e && e.code;
+    card('Claude', code === 'not_granted' ? 'Claude answers here only after you allow it. You can still ask in Claude.' : code === 'rate_limited' ? 'Too many questions just now. Try again in a minute.' : 'Could not get an answer here.', [{ label: 'Ask in Claude', href: claudeLink(q) }]);
+  }
+}
+
+/* ---------- Understanding what was said ---------- */
+const normalize = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+const has = (t, phrase) => (' ' + t + ' ').includes(' ' + phrase + ' ');
+function findAction(t) {
+  let best = null, len = 0;
+  for (const a of ACTIONS) for (const w of a.words) if (has(t, w) && w.length > len) { best = a; len = w.length; }
+  return best;
+}
+function parse(raw, continuous) {
+  let t = normalize(raw), woke = false;
+  const w = t.match(/^(?:hey |ok |okay )?home\b ?/);
+  if (w) { t = t.slice(w[0].length); woke = true; }
+  if (continuous && !woke) return { type: 'ignored' };
+  if (!t) return { type: 'none' };
+  let m = t.match(/^ask (?:claude )?(?:to |about |if )?(.+)$/);
+  if (m) return { type: 'ask', q: m[1] };
+  m = t.match(/^(?:search(?: the web)?(?: for)?|google|look up|find) (.+)$/);
+  if (m) return { type: 'search', q: m[1] };
+  if (/^(what|why|how|who|when|where|which|can you|could you|tell me|explain|write|summarize|translate|define|draw)\b/.test(t)) return { type: 'ask', q: t };
+  const v = t.match(/^(?:please )?(?:open|launch|start|go to|show me|show|take me to|pull up|bring up)(?: the| my| a| an)? ?/);
+  const rest = v ? t.slice(v[0].length) : t;
+  const a = findAction(rest);
+  if (a && (v || rest.split(' ').length <= 3)) return { type: 'action', a };
+  if (v && rest) return { type: 'app', name: rest };
+  return { type: 'unknown', text: t };
+}
+async function route(text) { // Claude works out what was meant
+  if (!S.sample) return null;
+  const prompt = 'You turn a spoken command into one action for a home screen. Reply with JSON only: {"action":"<id>"|"app"|"search"|"ask"|"none","app":"","query":""}.\nAction ids: ' + ids.join(', ') + '.\nUse "app" with the program name in "app" when the person wants some other installed program. Use "search" for a web lookup and "ask" for a question or request for Claude to answer or write something; put the text in "query". Use "none" if it is not a command.\nSpoken text: ' + JSON.stringify(text);
+  try {
+    const j = await S.sample.json(prompt, { modelTier: 'quick' });
+    if (!j || typeof j.action !== 'string') return null;
+    if (ids.includes(j.action)) return { type: 'action', a: ACTIONS.find(a => a.id === j.action) };
+    if (j.action === 'app' && j.app) return { type: 'app', name: String(j.app).slice(0, 60) };
+    if (j.action === 'search' && j.query) return { type: 'search', q: String(j.query).slice(0, 200) };
+    if (j.action === 'ask' && j.query) return { type: 'ask', q: String(j.query).slice(0, 500) };
+  } catch (e) {}
+  return null;
+}
+async function handle(raw, source) {
+  const text = (raw || '').trim();
+  if (!text) return;
+  let p = parse(text, S.keep && source === 'voice');
+  if (p.type === 'ignored') { heard.textContent = 'Heard (ignored, say "Home, ..." first): ' + text; return; }
+  heard.textContent = '\u201c' + text + '\u201d';
+  if (p.type === 'unknown' || p.type === 'none') { const r = await route(text); if (r) p = r; }
+  if (p.type === 'action') return runAction(p.a);
+  if (p.type === 'search') return search(p.q);
+  if (p.type === 'ask') return ask(p.q);
+  if (p.type === 'app') {
+    if (!S.inApp) { card('Open "' + p.name + '"', 'Opening any program needs the Windows app. Here you can search the web or ask Claude.', [{ label: 'Search the web', onClick: () => search(p.name) }, { label: 'Ask Claude', ghost: true, onClick: () => ask(p.name) }]); return; }
+    if (!S.fullAccess) { card('Open "' + p.name + '"', 'Allow this app to open programs first (button above).', []); $('perm').hidden = false; return; }
+    card('Looking for "' + p.name + '"', 'Checking your installed apps...', []);
+    const list = await loadApps(); const found = matchApps(list, p.name);
+    if (found.length === 1) return launchApp(found[0]);
+    if (found.length > 1) { card('Which one?', 'Several apps match "' + p.name + '".', found.map(a => ({ label: a.name, onClick: () => launchApp(a) }))); return; }
+    card('No app called "' + p.name + '"', 'Not found in your installed apps.', [{ label: 'Search the web', onClick: () => search(p.name) }, { label: 'Ask Claude', ghost: true, onClick: () => ask(p.name) }]);
+    return;
+  }
+  card('Did not catch that', '\u201c' + text + '\u201d', [{ label: 'Ask Claude', onClick: () => ask(text) }, { label: 'Search the web', ghost: true, onClick: () => search(text) }]);
+}
+
+/* ---------- Typed box ---------- */
+$('form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('q').value; $('q').value = ''; handle(v, 'typed'); });
+
+/* ---------- Voice ---------- */
+function paintMic() {
+  mic.setAttribute('aria-pressed', String(S.listening));
+  mic.setAttribute('aria-label', S.listening ? 'Stop listening' : 'Start listening');
+  vstate.textContent = !S.dict ? vstate.textContent : S.listening ? (S.keep ? 'Listening. Say "Home, open ..."' : 'Listening...') : 'Tap the mic and speak';
+}
+async function startMic() {
+  try { await S.dict.start(); }
+  catch (e) {
+    const m = String((e && (e.code || e.message)) || e);
+    vstate.textContent = m.includes('not_granted') ? 'Microphone was not allowed. Type below instead.' : 'Could not start listening. Tap the mic again.';
+    if (S.keep) setKeep(false);
+  }
+}
+async function stopMic() { try { await S.dict.stop(); } catch (e) {} }
+mic.addEventListener('click', () => { if (!S.dict) return; if (S.listening) { stopMic(); if (S.keep) setKeep(false); } else startMic(); });
+function setKeep(on) { S.keep = on; $('keep').setAttribute('aria-checked', String(on)); S.restarts = 0; paintMic(); }
+$('keep').addEventListener('click', () => { const on = $('keep').getAttribute('aria-checked') !== 'true'; setKeep(on); if (on && !S.listening) startMic(); if (!on && S.listening) stopMic(); });
+
+function wireDictation(d) {
+  S.dict = d; mic.disabled = false; $('keep').hidden = false; paintMic();
+  d.onPartial(({ text }) => { heard.textContent = text; });
+  d.onFinal(({ text }) => { S.restarts = 0; handle(text, 'voice'); if (!S.keep) stopMic(); });
+  d.onState(({ state, reason }) => {
+    S.listening = state === 'listening'; paintMic();
+    if (state === 'idle' && S.keep && reason !== 'viewer_stopped' && reason !== 'hidden' && S.restarts < 5) {
+      S.restarts++; setTimeout(() => { if (S.keep && !S.listening && !document.hidden) startMic(); }, 800);
+    } else if (state === 'idle' && S.keep && S.restarts >= 5) { setKeep(false); vstate.textContent = 'Stopped listening. Tap the mic to start again.'; }
+  });
+}
+
+/* ---------- Keys inside the page ---------- */
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+  if (typing) { if (e.key === 'Escape') { e.target.value = ''; e.target.blur(); } return; }
+  if (e.key === '/') { e.preventDefault(); $('q').focus(); }
+  else if (e.key === 'm' && S.dict) { e.preventDefault(); mic.click(); }
+  else if (/^[1-9]$/.test(e.key)) { const n = $('rows').querySelector('[data-key="' + e.key + '"]'); if (n) n.click(); }
+});
+
+/* ---------- Desktop app extras ---------- */
+function drawIcon() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#14171c'; g.beginPath(); g.roundRect(0, 0, 256, 256, 56); g.fill();
+  g.fillStyle = '#8fb5a8'; g.beginPath(); g.roundRect(96, 40, 64, 112, 32); g.fill();
+  g.strokeStyle = '#8fb5a8'; g.lineWidth = 14; g.lineCap = 'round';
+  g.beginPath(); g.arc(128, 128, 56, 0, Math.PI); g.stroke();
+  g.beginPath(); g.moveTo(128, 184); g.lineTo(128, 220); g.stroke();
+  return c.toDataURL('image/png');
+}
+async function setupDesktop(d) {
+  S.desk = d;
+  if (!d.fs) { // outside the app: offer install
+    const state = await d.install.state().catch(() => 'unavailable');
+    const b = $('install');
+    if (state === 'available') { b.hidden = false; b.textContent = 'Install as Windows app'; b.onclick = () => d.install.request().catch(() => {}); }
+    else if (state === 'installed' && d.install.open) { b.hidden = false; b.textContent = 'Open the app'; b.onclick = () => d.install.open().catch(() => {}); }
+    return;
+  }
+  S.inApp = true; renderRows();
+  d.app.dock.setIcon(drawIcon()).catch(() => {});
+  d.window.place({ anchor: 'center', width: 560, height: 880 }).catch(() => {});
+  const refresh = async () => {
+    const p = await d.permissions.state().catch(() => ({}));
+    S.fullAccess = p['full-access'] === 'granted';
+    $('perm').hidden = S.fullAccess || p['full-access'] === 'unavailable';
+    if (p['full-access'] === 'unavailable') $('hint').textContent = 'Opening programs is not available here, so shortcuts open web pages only.';
+    if (p['shortcuts'] === 'granted') d.globalShortcut.register('Alt+Shift+H', () => d.window.show()).catch(() => {});
+    if (S.fullAccess) loadApps();
+  };
+  $('permBtn').onclick = async () => { try { await d.permissions.request(['full-access', 'shortcuts']); } catch (e) {} refresh(); };
+  refresh();
+}
+
+/* ---------- Start up: features light up when each capability answers ---------- */
+renderRows();
+const useCap = (name) => (window.claude && window.claude.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null));
+useCap('dictation').then(d => {
+  if (d) wireDictation(d);
+  else { vstate.textContent = 'Voice is not available in this view'; heard.textContent = 'Type below, or use your keyboard\u2019s mic key. Chrome or the Claude desktop app gives you the mic button.'; }
+});
+useCap('sample').then(s => { if (s) S.sample = s; });
+useCap('desktop').then(d => { if (d) setupDesktop(d); });
+$('hint').textContent = 'Say \u201copen Claude\u201d, \u201cask Claude what\u2019s the weather like in Paris\u201d, or \u201csearch for pizza\u201d. Keys: 1-9 open a shortcut, M mic, / type.';
+
+/* test hook (used only by local tests) */
+window.__home = { parse, handle };
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
