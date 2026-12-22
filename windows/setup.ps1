@@ -96,12 +96,15 @@ $browser = 'chrome'
 if (-not (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe') -and
     -not (Test-Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe')) { $browser = 'msedge' }
 
-$claudeCode = "$browser --app=https://claude.ai/code"
-if (Get-Command claude -ErrorAction SilentlyContinue) { $claudeCode = 'wt claude' }
-
 $terminal = 'powershell'
 if (Get-Command wt -ErrorAction SilentlyContinue) { $terminal = 'wt' }
-elseif ($claudeCode -eq 'wt claude') { $claudeCode = 'powershell -NoExit -Command claude' }
+
+# Through PowerShell: npm installs claude as a script, which wt cannot start itself.
+$claudeCode = "$browser --app=https://claude.ai/code"
+if (Get-Command claude -ErrorAction SilentlyContinue) {
+    $claudeCode = 'powershell -NoExit -ExecutionPolicy Bypass -Command claude'
+    if ($terminal -eq 'wt') { $claudeCode = "wt $claudeCode" }
+}
 
 # ---------------------------------------------------------------- config
 $workspaceKeys = (1..5 | ForEach-Object {

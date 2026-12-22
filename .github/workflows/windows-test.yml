@@ -7,9 +7,22 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - name: One-liner
+      - uses: actions/checkout@v4
+      - name: Claude Code hotkey command
         shell: powershell
         run: |
-          irm https://raw.githubusercontent.com/coltonszwarga-eng/legion-os/main/windows/setup.ps1 | iex
-          Get-Process glazewm | Format-Table ProcessName
-          & 'C:\Program Files\glzr.io\GlazeWM\cli\glazewm.exe' query binding-modes
+          # stand-in for an npm install: claude.ps1 + claude.cmd, no claude.exe
+          $b = "$HOME\fakebin"; mkdir $b | Out-Null
+          'Set-Content $HOME\ran.txt ps1' | Set-Content "$b\claude.ps1"
+          '@echo cmd> %USERPROFILE%\ran.txt' | Set-Content "$b\claude.cmd"
+          $env:PATH = "$b;$env:PATH"
+          [Environment]::SetEnvironmentVariable('PATH', "$b;" + [Environment]::GetEnvironmentVariable('PATH','User'), 'User')
+          powershell -ExecutionPolicy Bypass -File windows\setup.ps1 | Out-Null
+          Stop-Process -Name glazewm -Force; Start-Sleep 1
+          Start-Process 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'; Start-Sleep 3
+          $line = (Select-String "$HOME\.glzr\glazewm\config.yaml" -Pattern "shell-exec (.*-Command claude)'").Matches[0].Groups[1].Value
+          "COMMAND: $line"
+          & 'C:\Program Files\glzr.io\GlazeWM\cli\glazewm.exe' command shell-exec $line.Split(' ')
+          Start-Sleep 12
+          "RAN: $(Get-Content $HOME\ran.txt)"
+          if (-not (Test-Path $HOME\ran.txt)) { exit 1 }
