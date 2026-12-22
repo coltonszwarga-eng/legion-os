@@ -7,7 +7,7 @@
   "modules-center": ["clock"],
   "modules-right": ["custom/mode", "pulseaudio", "network", "battery"],
   "hyprland/workspaces": { "persistent-workspaces": { "*": 5 } },
-  "clock": { "format": "{:%a %d %b  %H:%M}", "interval": 60 },
+  "clock": { "format": "{:%a %b %d  %-I:%M %p}", "interval": 60 },
   "custom/mode": {
     "exec": "power-mode status",
     "return-type": "json",
