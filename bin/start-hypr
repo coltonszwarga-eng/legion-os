@@ -13,4 +13,8 @@ if command -v systemd-detect-virt >/dev/null && systemd-detect-virt -q; then
   export WLR_NO_HARDWARE_CURSORS=1
   [ -n "${HYPR_SOFTWARE:-}" ] && export LIBGL_ALWAYS_SOFTWARE=1
 fi
+# Newer Hyprland wants its wrapper (it warns when started directly).
+if command -v start-hyprland >/dev/null; then
+  exec start-hyprland
+fi
 exec Hyprland
