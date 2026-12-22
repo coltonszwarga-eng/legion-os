@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Installs Google Chrome from the AUR (it is not in Arch's official repos).
+# Chrome gives you the voice page's mic button; Chromium does not have it.
+set -euo pipefail
+[ "$(id -u)" = 0 ] && { echo "Run as your normal user, not root."; exit 1; }
+if command -v google-chrome-stable >/dev/null; then echo "Chrome is already installed."; exit 0; fi
+sudo pacman -S --needed --noconfirm base-devel git
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+git clone --depth 1 https://aur.archlinux.org/google-chrome.git "$d/google-chrome"
+cd "$d/google-chrome"
+makepkg -si --noconfirm
+xdg-settings set default-web-browser google-chrome.desktop || true
+echo "Chrome installed. Super + B opens it."

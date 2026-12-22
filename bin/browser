@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Opens the best browser that is installed: Chrome, then Chromium, then Firefox.
+# Usage: browser [url ...]   or   browser --new-window URL
+for b in google-chrome-stable google-chrome chromium firefox; do
+  if command -v "$b" >/dev/null 2>&1; then
+    exec "$b" "$@"
+  fi
+done
+notify-send "No browser installed" "Run: install-chrome" 2>/dev/null
+echo "No browser found. Run install-chrome." >&2
+exit 1

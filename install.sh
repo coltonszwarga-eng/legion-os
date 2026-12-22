@@ -46,7 +46,7 @@ link() { # $1 source, $2 target
 for d in hypr waybar fuzzel mako foot quickshell; do link "config/$d" "$HOME/.config/$d"; done
 for b in bin/*; do link "$b" "$HOME/.local/bin/$(basename "$b")"; done
 
-run xdg-settings set default-web-browser firefox.desktop || true
+run xdg-settings set default-web-browser firefox.desktop || true  # install-chrome switches this to Chrome
 
 echo "== Start Hyprland from tty1 (no display manager) =="
 LINE='[ -z "${WAYLAND_DISPLAY:-}" ] && [ "${XDG_VTNR:-}" = 1 ] && exec start-hypr'

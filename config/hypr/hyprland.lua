@@ -7,8 +7,8 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 local term       = "foot"
 local menu       = "fuzzel"
 local files      = "thunar"
-local browser    = "firefox"
-local claude     = "firefox --new-window https://claude.ai/new"
+local browser    = "browser"
+local claude     = "browser --new-window https://claude.ai/new"
 local claudecode = "foot -e claude"
 
 hl.env("XCURSOR_SIZE", "24")

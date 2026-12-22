@@ -44,10 +44,10 @@ find_apps() { # prints "Name<TAB>path" for desktop entries whose name contains $
 
 if [ -z "$t" ] || has 'blank audio|silence'; then note "Did not hear anything"; exit 0
 elif has 'claude' && has 'code'; then go foot -e claude
-elif has 'claude'; then go firefox --new-window https://claude.ai/new
-elif has 'new tab'; then go firefox --new-tab about:newtab
+elif has 'claude'; then go browser --new-window https://claude.ai/new
+elif has 'new tab'; then go browser about:newtab
 elif has 'terminal|command line'; then go foot
-elif has 'browser|firefox'; then go firefox
+elif has 'browser|firefox'; then go browser
 elif has 'files?|folders?'; then go thunar
 elif has 'lock'; then go loginctl lock-session
 elif has 'power mode|eco mode'; then go power-mode cycle
@@ -83,4 +83,4 @@ if [ "$nwords" -lt 3 ]; then note "Did not understand: $text" 3000; exit 0; fi
 # Nothing matched: ask Claude (opens a visible browser window with your words).
 q=$(printf '%s' "$text" | jq -sRr @uri)
 note "No command matched. Asking Claude: $text" 3000
-go firefox --new-window "https://claude.ai/new?q=$q"
+go browser --new-window "https://claude.ai/new?q=$q"

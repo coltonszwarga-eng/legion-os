@@ -17,11 +17,11 @@ ShellRoot {
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     property var items: [
-      { name: "Claude",         desc: "Chat in its own browser window", keys: "Super + C",         featured: true, cmd: ["firefox", "--new-window", "https://claude.ai/new"] },
+      { name: "Claude",         desc: "Chat in its own browser window", keys: "Super + C",         featured: true, cmd: ["browser", "--new-window", "https://claude.ai/new"] },
       { name: "Claude Code",    desc: "Work on code in a terminal",     keys: "Super + Shift + C", featured: true, cmd: ["foot", "-e", "claude"] },
       { name: "Voice command",  desc: "Say what to open",               keys: "Super + M",         cmd: ["voice-cmd"] },
       { name: "Terminal",       desc: "Command line",                   keys: "Super + Return",    cmd: ["foot"] },
-      { name: "Browser",        desc: "Web",                            keys: "Super + B",         cmd: ["firefox"] },
+      { name: "Browser",        desc: "Web",                            keys: "Super + B",         cmd: ["browser"] },
       { name: "Files",          desc: "Browse folders",                 keys: "Super + E",         cmd: ["thunar"] },
       { name: "Lock screen",    desc: "Lock and dim",                   keys: "Super + L",         cmd: ["loginctl", "lock-session"] },
       { name: "Power mode",     desc: "Eco, balanced or performance",   keys: "Super + P",         cmd: ["power-mode", "cycle"] }
@@ -31,7 +31,7 @@ ShellRoot {
       var q = query.trim().toLowerCase()
       var list = items.filter(function (i) { return q === "" || i.name.toLowerCase().indexOf(q) >= 0 })
       if (q !== "") list.unshift({ name: "Ask Claude", desc: "\u201c" + query.trim() + "\u201d", keys: "Enter", featured: true,
-                                    cmd: ["firefox", "--new-window", "https://claude.ai/new?q=" + encodeURIComponent(query.trim())] })
+                                    cmd: ["browser", "--new-window", "https://claude.ai/new?q=" + encodeURIComponent(query.trim())] })
       return list
     }
     function launch(item) { Quickshell.execDetached(item.cmd); Qt.quit() }
