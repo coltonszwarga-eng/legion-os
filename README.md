@@ -41,3 +41,8 @@ A small, efficient Arch Linux + Hyprland setup for a Lenovo Legion 5 (82JW: Ryze
 
 ## Design rules
 Simple on purpose: a clock, one search box, a short hotkey list with Claude on top. No widgets and no animation. Voice is push-to-talk only. Nothing runs in the background that does not have to.
+
+## Windows version
+
+`windows/setup.ps1` gives Windows 11 the same idea: tiling windows and Alt hotkeys (GlazeWM), with lighter settings.
+Run it with `powershell -ExecutionPolicy Bypass -File windows\setup.ps1`. Add `-DryRun` to preview or `-Undo` to put your old settings back.
