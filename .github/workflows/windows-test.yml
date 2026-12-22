@@ -1,0 +1,50 @@
+name: windows-test
+on:
+  push:
+    branches: [claude/windows-setup-test]
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preview
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File windows\setup.ps1 -DryRun
+      - name: Before
+        shell: powershell
+        run: |
+          powercfg /getactivescheme
+          Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize','HKCU:\Control Panel\Desktop\WindowMetrics' | Format-List EnableTransparency,AppsUseLightTheme,SystemUsesLightTheme,MinAnimate
+      - name: Install twice
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File windows\setup.ps1
+          powershell -ExecutionPolicy Bypass -File windows\setup.ps1
+      - name: Check
+        shell: powershell
+        run: |
+          $d = "$HOME\.glzr\glazewm"
+          Get-ChildItem $d -Force | Format-Table Name,Length
+          Get-Content "$d\legion-backup.json"
+          Get-Process glazewm | Format-Table Id,ProcessName,WorkingSet64,CPU
+          $cli = 'C:\Program Files\glzr.io\GlazeWM\cli\glazewm.exe'
+          & $cli query workspaces
+          & $cli query app-metadata
+          & $cli command wm-reload-config
+          & $cli command shell-exec notepad '%userprofile%\.glzr\glazewm\keys.txt'
+          & $cli command shell-exec chrome --app=https://claude.ai/new
+          & $cli command shell-exec explorer
+          Start-Sleep 8
+          & $cli query windows
+          Get-Process | Where-Object MainWindowTitle | Format-Table ProcessName,MainWindowTitle
+          Get-ChildItem $d -Filter *.log | ForEach-Object { $_.Name; Get-Content $_.FullName -Tail 40 }
+      - name: Undo
+        if: always()
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File windows\setup.ps1 -Undo
+          powercfg /getactivescheme
+          Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize','HKCU:\Control Panel\Desktop\WindowMetrics' | Format-List EnableTransparency,AppsUseLightTheme,SystemUsesLightTheme,MinAnimate
+          Get-Process glazewm -ErrorAction SilentlyContinue
+          exit 0
