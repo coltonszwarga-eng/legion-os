@@ -100,7 +100,7 @@ $terminal = 'powershell'
 if (Get-Command wt -ErrorAction SilentlyContinue) { $terminal = 'wt' }
 
 # Through PowerShell: npm installs claude as a script, which wt cannot start itself.
-$claudeCode = "$browser --app=https://claude.ai/code"
+$claudeCode = $terminal
 if (Get-Command claude -ErrorAction SilentlyContinue) {
     $claudeCode = 'powershell -NoExit -ExecutionPolicy Bypass -Command claude'
     if ($terminal -eq 'wt') { $claudeCode = "wt $claudeCode" }
@@ -198,8 +198,12 @@ keybindings:
     bindings: ['alt+b']
   - commands: ['shell-exec $browser --app=https://claude.ai/new']
     bindings: ['alt+c']
-  - commands: ['shell-exec $claudeCode']
+  - commands: ['shell-exec $browser --app=https://claude.ai/code']
     bindings: ['alt+shift+c']
+  - commands: ['shell-exec $claudeCode']
+    bindings: ['alt+shift+enter']
+  - commands: ['shell-exec $browser --app=https://claude.ai/artifact/CtpKyevVWBc2UKo856Jh8t']
+    bindings: ['alt+m']
   - commands: ['shell-exec explorer']
     bindings: ['alt+e']
   - commands: ['shell-exec notepad %userprofile%\.glzr\glazewm\keys.txt']
@@ -256,6 +260,8 @@ OPEN
   Alt + B            Browser
   Alt + C            Claude
   Alt + Shift + C    Claude Code
+  Alt + Shift + Enter    Claude Code in the terminal
+  Alt + M            Voice box
   Alt + E            Files
 
 WINDOWS
@@ -289,7 +295,7 @@ if ($DryRun) {
     Ok 'Would set:     Balanced power plan'
     Ok 'Would set:     GlazeWM starts when you sign in'
     Ok "Alt+B opens:   $browser"
-    Ok "Alt+Shift+C:   $claudeCode"
+    Ok "Alt+Shift+Enter: $claudeCode"
     return
 }
 
